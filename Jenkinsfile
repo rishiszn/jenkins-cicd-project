@@ -81,11 +81,18 @@ pipeline {
     }
 
     post {
-        success {
-            echo 'CI/CD security pipeline completed successfully!'
-        }
-        failure {
-            echo 'CI/CD pipeline failed!'
-        }
+    always {
+        archiveArtifacts artifacts: 'trivy-report.json',
+                         fingerprint: true,
+                         allowEmptyArchive: true
     }
+
+    success {
+        echo 'Pipeline completed successfully!'
+    }
+
+    failure {
+        echo 'Pipeline failed. Check the logs.'
+    }
+}
 }
