@@ -16,7 +16,6 @@ pipeline {
                 sh 'python3 --version'
                 sh 'git --version'
                 sh 'docker --version'
-                sh 'pwd'
             }
         }
 
@@ -48,19 +47,46 @@ pipeline {
                         -t jenkins-cicd-app:${BUILD_NUMBER} \
                         -t jenkins-cicd-app:latest \
                         .
-
-                    docker image inspect jenkins-cicd-app:${BUILD_NUMBER}
                 '''
             }
         }
+
+        stage('Trivy Security Scan') {
+            steps {
+                sh '''
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v "$WORKSPACE:/workspace" \
+                        -v trivy-cache:/root/.cache/ \
+                        aquasec/trivy:0.77.0 image \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 0 \
+                        --format json \
+                        --output /workspace/trivy-report.json \
+                        jenkins-cicd-app:${BUILD_NUMBER}
+                '''
+            }
+        }
+        stage('Critical Vulnerability Gate') {
+    steps {
+        sh '''
+            docker run --rm \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                aquasec/trivy:0.77.0 image \
+                --severity CRITICAL \
+                --exit-code 1 \
+                jenkins-cicd-app:${BUILD_NUMBER}
+        '''
+    }
+}
     }
 
     post {
         success {
-            echo 'CI pipeline completed successfully!'
+            echo 'CI/CD security pipeline completed successfully!'
         }
         failure {
-            echo 'CI pipeline failed!'
+            echo 'CI/CD pipeline failed!'
         }
     }
 }
