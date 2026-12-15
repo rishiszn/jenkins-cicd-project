@@ -52,21 +52,20 @@ pipeline {
         }
 
         stage('Trivy Security Scan') {
-            steps {
-                sh '''
-                    docker run --rm \
-                        -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v "$WORKSPACE:/workspace" \
-                        -v trivy-cache:/root/.cache/ \
-                        aquasec/trivy:0.77.0 image \
-                        --severity HIGH,CRITICAL \
-                        --exit-code 0 \
-                        --format json \
-                        --output /workspace/trivy-report.json \
-                        jenkins-cicd-app:${BUILD_NUMBER}
-                '''
-            }
-        }
+    steps {
+        sh '''
+            docker run --rm \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                -v trivy-cache:/root/.cache/ \
+                aquasec/trivy:0.77.0 image \
+                --severity HIGH,CRITICAL \
+                --exit-code 0 \
+                --format json \
+                jenkins-cicd-app:${BUILD_NUMBER} \
+                > trivy-report.json
+        '''
+    }
+}
         stage('Critical Vulnerability Gate') {
     steps {
         sh '''
