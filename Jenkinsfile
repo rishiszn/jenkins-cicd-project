@@ -1,6 +1,6 @@
 pipeline {
 agent {
-label ‘python-agent’
+label 'python-agent'
 }
 
 stages {
